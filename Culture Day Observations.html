@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Culture Day Observations</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+:root {
+  --bg:#0F1117; --surface:#1A1D27; --s2:#22263A; --border:rgba(255,255,255,0.08);
+  --amber:#F9A825; --amber-d:rgba(249,168,37,0.14);
+  --green:#66BB6A; --green-d:rgba(102,187,106,0.15);
+  --red:#EF5350;   --red-d:rgba(239,83,80,0.13);
+  --blue:#42A5F5;  --blue-d:rgba(66,165,245,0.13);
+  --teal:#4DD0E1;  --teal-d:rgba(77,208,225,0.14);
+  --text:#F0F2FF;  --muted:rgba(240,242,255,0.42);
+  --r:16px; --rs:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overscroll-behavior:none;padding-bottom:60px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green);color:#0F1117;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;padding:10px 22px;border-radius:99px;z-index:9999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none}
+.toast.err{background:var(--red);color:#fff}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:600;display:flex;align-items:flex-end;justify-content:center}
+.modal-overlay.hidden{display:none}
+.modal-sheet{background:var(--surface);border-radius:24px 24px 0 0;padding:28px 22px 44px;width:100%;max-width:480px;animation:up .3s cubic-bezier(.34,1.2,.64,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:99px;margin:0 auto 22px}
+.modal-title{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;margin-bottom:6px}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.55}
+.mbtn{width:100%;border:none;border-radius:var(--rs);font-family:'Syne',sans-serif;font-size:15px;font-weight:800;padding:14px;cursor:pointer;margin-bottom:10px;transition:opacity .15s}
+.mbtn:active{opacity:.8}
+.mbtn.primary{background:linear-gradient(135deg,var(--amber),#FF8F00);color:#0F1117}
+.mbtn.secondary{background:var(--s2);color:var(--muted);font-weight:500;font-size:14px}
+.mor{text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px}
+.minput{width:100%;background:var(--s2);border:1.5px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;padding:14px;outline:none;-webkit-appearance:none;margin-bottom:12px;letter-spacing:3px;text-align:center}
+.minput:focus{border-color:var(--amber)}
+.minput::placeholder{letter-spacing:0;color:var(--muted);font-size:14px}
+.code-box{background:var(--s2);border-radius:var(--rs);padding:18px;text-align:center;margin-bottom:18px}
+.code-val{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--amber);letter-spacing:8px;display:block}
+.code-hint{font-size:11px;color:var(--muted);margin-top:6px}
+.sync-status-box{background:var(--s2);border-radius:var(--rs);padding:12px 14px;margin-bottom:16px;font-size:12px;color:var(--muted);line-height:1.6}
+.sync-status-box.ok{border:1px solid rgba(102,187,106,.3);color:var(--green)}
+.sync-status-box.err{border:1px solid rgba(239,83,80,.3);color:var(--red)}
+
+/* HEADER */
+.hdr{background:#0F1117;border-bottom:1px solid var(--border);padding:14px 18px 12px;position:sticky;top:0;z-index:100}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hdr-titles .main{font-family:'Syne',sans-serif;font-size:18px;font-weight:800}
+.hdr-titles .sub{font-size:11px;color:var(--muted);margin-top:1px}
+.prog-wrap{background:var(--s2);border-radius:99px;height:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:99px;transition:width .5s}
+.prog-fill.l2{background:linear-gradient(90deg,var(--amber),#FF8F00)}
+.prog-fill.l1{background:linear-gradient(90deg,var(--teal),#0097A7)}
+
+/* SYNC STRIP */
+.sync-strip{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:11px;color:var(--muted);background:var(--surface);border-bottom:1px solid var(--border)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0;transition:background .3s}
+.sdot.live{background:var(--green);box-shadow:0 0 6px var(--green)}
+.sdot.local{background:var(--amber)}
+.sdot.busy{background:var(--blue)}
+.sdot.err{background:var(--red)}
+.stext{flex:1}
+.s-change-btn{background:none;border:1px solid var(--border);border-radius:99px;color:var(--muted);font-size:10px;padding:3px 10px;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+/* COUNTRY HEADER BANNER — the key fix */
+.country-banner{
+  background:linear-gradient(135deg,#1E2340 0%,#0F1117 100%);
+  border-bottom:1px solid var(--border);
+  padding:18px 18px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.country-banner-flag{font-size:44px;line-height:1;flex-shrink:0}
+.country-banner-info{flex:1;min-width:0}
+.country-banner-name{
+  font-family:'Syne',sans-serif;font-size:26px;font-weight:800;
+  line-height:1.1;color:var(--text);
+}
+.country-banner-stall{font-size:12px;color:var(--muted);margin-top:3px}
+.country-banner-tag{
+  display:inline-block;font-size:10px;font-weight:700;
+  padding:3px 10px;border-radius:99px;margin-top:6px;
+}
+.country-banner-tag.l1{background:var(--teal-d);color:var(--teal)}
+.country-banner-tag.l2{background:var(--amber-d);color:var(--amber)}
+.country-banner-count{
+  flex-shrink:0;text-align:right;
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--amber);
+}
+.country-banner-count small{display:block;font-size:10px;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:400}
+
+/* LEVEL SWITCHER */
+.lsw{display:flex;gap:0;margin:12px 14px 0;border-radius:var(--rs);overflow:hidden;border:1px solid var(--border)}
+.lbtn{flex:1;padding:10px 8px;border:none;background:var(--s2);color:var(--muted);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+.lbtn:first-child{border-right:1px solid var(--border)}
+.lbtn.al2{background:var(--amber-d);color:var(--amber)}
+.lbtn.al1{background:var(--teal-d);color:var(--teal)}
+.lbadge{font-size:9px;padding:1px 6px;border-radius:99px;margin-left:4px;vertical-align:middle}
+.b1{background:var(--teal-d);color:var(--teal)}
+.b2{background:var(--amber-d);color:var(--amber)}
+
+/* HOME */
+.gh{padding:14px 18px 6px}
+.gh-title{font-family:'Syne',sans-serif;font-size:23px;font-weight:800;line-height:1.1}
+.gh-title span.l1{color:var(--teal)}
+.gh-title span.l2{color:var(--amber)}
+.gh-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.pills{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.pill{background:var(--s2);border-radius:99px;font-size:11px;padding:4px 12px;color:var(--muted)}
+.pill.a{background:var(--amber-d);color:var(--amber)}
+.pill.g{background:var(--green-d);color:var(--green)}
+.pill.t{background:var(--teal-d);color:var(--teal)}
+
+.ntabs{display:flex;gap:8px;padding:10px 18px 8px}
+.ntab{background:var(--s2);border:1px solid var(--border);border-radius:99px;color:var(--muted);font-size:12px;font-weight:500;padding:6px 14px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.ntab.act{background:var(--amber-d);color:var(--amber);border-color:var(--amber)}
+.ntab.act.t{background:var(--teal-d);color:var(--teal);border-color:var(--teal)}
+
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;padding:4px 18px 20px}
+.ccard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 14px 14px;cursor:pointer;position:relative;overflow:hidden}
+.ccard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--ca,var(--amber))}
+.ccard:active{opacity:.75}
+.cf{font-size:30px;line-height:1;margin-bottom:8px}
+.cn{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:3px}
+.cc{font-size:11px;color:var(--muted);margin-bottom:8px}
+.cdots{display:flex;gap:4px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--s2);border:1px solid var(--border)}
+.dot.dn{background:var(--green);border-color:var(--green)}
+.dot.dp{background:var(--amber);border-color:var(--amber)}
+.done-badge{position:absolute;top:9px;right:9px;background:var(--green-d);border:1px solid var(--green);border-radius:99px;font-size:9px;font-weight:700;color:var(--green);padding:2px 7px}
+
+/* VIEWS */
+.view{display:none}
+.view.active{display:block}
+
+/* BACK BTN */
+.back-btn{display:flex;align-items:center;gap:5px;background:var(--s2);border:none;border-radius:50px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:7px 14px 7px 10px;cursor:pointer}
+.back-btn:active{opacity:.7}
+
+/* STUDENT CARDS */
+.slist{padding:0 14px;display:flex;flex-direction:column;gap:11px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.sc.graded{border-color:rgba(102,187,106,.3)}
+.shdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer}
+.sname-wrap{display:flex;align-items:center;gap:9px}
+.savatar{width:34px;height:34px;border-radius:50%;background:var(--s2);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--amber);flex-shrink:0}
+.savatar.t{color:var(--teal)}
+.sname{font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+.gbadge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px}
+.gN{background:var(--s2);color:var(--muted)}
+.gP{background:var(--blue-d);color:var(--blue)}
+.gM{background:var(--amber-d);color:var(--amber)}
+.gD{background:var(--green-d);color:var(--green)}
+.gNY{background:var(--red-d);color:var(--red)}
+
+.sbody{display:none;padding:0 16px 18px;border-top:1px solid var(--border)}
+.sbody.open{display:block}
+.sec{font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+
+/* CRITERIA */
+.crit-list{display:flex;flex-direction:column;gap:7px;margin-bottom:4px}
+.crit-card{border:1.5px solid var(--border);border-radius:var(--rs);overflow:hidden;cursor:pointer}
+.crit-card:active{opacity:.8}
+.crit-hdr{display:flex;align-items:center;gap:9px;padding:11px 12px;background:var(--s2)}
+.crit-chk{width:21px;height:21px;border-radius:5px;border:2px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;transition:all .15s}
+.crit-ref{font-family:'Syne',sans-serif;font-size:11px;font-weight:800;background:var(--surface);padding:2px 7px;border-radius:5px;flex-shrink:0;white-space:nowrap}
+.crit-txt{font-size:12px;font-weight:500;color:var(--text);flex:1;line-height:1.3}
+.crit-chip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;flex-shrink:0}
+.cpP{background:var(--blue-d);color:var(--blue)}
+.cpM{background:var(--amber-d);color:var(--amber)}
+.cpD{background:var(--green-d);color:var(--green)}
+.crit-arr{font-size:11px;color:var(--muted);flex-shrink:0}
+
+.crit-guide{display:none;padding:10px 12px 14px;font-size:12px;color:var(--muted);line-height:1.65;background:var(--surface);border-top:1px solid var(--border)}
+.crit-guide.open{display:block}
+.crit-guide p{margin-bottom:7px}
+.crit-guide strong{color:var(--text);font-weight:500}
+.crit-guide ul{margin:4px 0 0 15px}
+.crit-guide li{margin-bottom:4px}
+.crit-tip{background:var(--s2);border-left:3px solid var(--amber);border-radius:0 5px 5px 0;padding:7px 10px;margin-top:8px;font-size:11px;color:var(--amber)}
+.crit-tip.t{border-left-color:var(--teal);color:var(--teal)}
+
+/* on states */
+.crit-card.on{border-color:var(--cc,var(--blue))}
+.crit-card.on .crit-hdr{background:var(--surface)}
+.crit-card.on .crit-chk{background:var(--cc,var(--blue));border-color:var(--cc,var(--blue));color:#fff}
+
+/* SIT ROW */
+.sit-row{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border-radius:var(--rs);padding:11px 14px}
+.sit-lbl{font-size:13px;color:var(--muted)}
+.sit-ctrls{display:flex;align-items:center;gap:12px}
+.sit-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sit-btn:active{background:var(--amber-d)}
+.sit-n{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;color:var(--amber);min-width:22px;text-align:center}
+.sit-hint{font-size:10px;color:var(--muted);margin-top:3px;text-align:right}
+
+/* GRADE BTNS */
+.grade-row{display:flex;gap:7px}
+.gbtn{flex:1;padding:10px 3px;border-radius:var(--rs);border:1.5px solid var(--border);background:var(--s2);color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.gbtn:active{opacity:.7}
+.gbtn.sNY{background:var(--red-d);color:var(--red);border-color:var(--red)}
+.gbtn.sP{background:var(--blue-d);color:var(--blue);border-color:var(--blue)}
+.gbtn.sM{background:var(--amber-d);color:var(--amber);border-color:var(--amber)}
+.gbtn.sD{background:var(--green-d);color:var(--green);border-color:var(--green)}
+
+/* NOTES */
+.notes-ta{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;padding:11px 13px;resize:none;min-height:88px;outline:none;-webkit-appearance:none}
+.notes-ta:focus{border-color:var(--amber)}
+.notes-ta::placeholder{color:var(--muted)}
+
+/* SAVE BTN */
+.save-btn{width:100%;border:none;border-radius:var(--rs);font-family:'Syne',sans-serif;font-size:14px;font-weight:800;padding:13px;cursor:pointer;margin-top:11px}
+.save-btn.l2{background:linear-gradient(135deg,var(--amber),#FF8F00);color:#0F1117}
+.save-btn.l1{background:linear-gradient(135deg,var(--teal),#0097A7);color:#fff}
+.save-btn:active{opacity:.85}
+
+/* SUMMARY */
+.exp-sec{padding:14px 18px}
+.exp-grp-hdr{font-family:'Syne',sans-serif;font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:6px 10px;border-radius:var(--rs);margin:10px 0 12px}
+.exp-grp-hdr.l2{background:var(--amber-d);color:var(--amber)}
+.exp-grp-hdr.l1{background:var(--teal-d);color:var(--teal)}
+.exp-country{margin-bottom:22px}
+.exp-ctitle{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;border-bottom:1px solid var(--border);padding-bottom:7px;margin-bottom:9px}
+.exp-stu{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:11px 13px;margin-bottom:8px}
+.exp-sname{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:7px}
+.exp-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px}
+.exp-row span:last-child{color:var(--text);font-weight:500}
+.exp-notes{font-size:11px;color:var(--muted);margin-top:5px;font-style:italic;line-height:1.5}
+
+.reset-area{padding:10px 18px 20px;text-align:center}
+.reset-btn{background:none;border:1px solid var(--red-d);border-radius:99px;color:var(--red);font-size:12px;padding:6px 16px;cursor:pointer;font-family:'DM Sans',sans-serif}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ MODAL ═══ -->
+<div class="modal-overlay" id="modal" >
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+
+    <!-- STEP 1: CHOOSE -->
+    <div id="m-choose">
+      <div class="modal-title">🌍 Culture Day</div>
+      <div class="modal-sub">Observe solo, or share a live session with your colleague so you can both update at the same time.</div>
+      <button class="mbtn primary" onclick="goCreate()">Create a shared session</button>
+      <div class="mor">— already have a code? —</div>
+      <input class="minput" id="join-input" type="text" inputmode="numeric" maxlength="6"
+             placeholder="Enter 6-digit code" oninput="this.value=this.value.replace(/\D/g,'')"/>
+      <button class="mbtn primary" onclick="goJoin()">Join session</button>
+      <button class="mbtn secondary" onclick="goLocal()">Use locally (no sharing)</button>
+    </div>
+
+    <!-- STEP 2: CREATING -->
+    <div id="m-creating" style="display:none">
+      <div class="modal-title">Setting up…</div>
+      <div class="modal-sub">Creating your shared session, please wait.</div>
+      <div class="sync-status-box" id="create-status">Connecting…</div>
+    </div>
+
+    <!-- STEP 3: CREATED -->
+    <div id="m-created" style="display:none">
+      <div class="modal-title">Session ready 🎉</div>
+      <div class="modal-sub">Give this code to your colleague. Open the same file on their phone and tap <strong>Join session</strong>.</div>
+      <div class="code-box">
+        <span class="code-val" id="show-code">——</span>
+        <div class="code-hint">Share this with your colleague</div>
+      </div>
+      <button class="mbtn primary" onclick="copyCode()">📋 Copy code</button>
+      <button class="mbtn secondary" onclick="startApp()">Start observing →</button>
+    </div>
+
+    <!-- JOINING -->
+    <div id="m-joining" style="display:none">
+      <div class="modal-title">Joining…</div>
+      <div class="modal-sub">Looking up session, please wait.</div>
+      <div class="sync-status-box" id="join-status">Connecting…</div>
+    </div>
+
+    <!-- ERROR -->
+    <div id="m-error" style="display:none">
+      <div class="modal-title">⚠️ Couldn't connect</div>
+      <div class="modal-sub" id="m-error-msg">Something went wrong. You can still use the app locally.</div>
+      <button class="mbtn primary" onclick="showChoose()">Try again</button>
+      <button class="mbtn secondary" onclick="goLocal()">Use locally instead</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ HOME VIEW ═══ -->
+<div class="view" id="view-home">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-titles">
+        <div class="main">🌍 Culture Day</div>
+        <div class="sub">Tuesday 19 May</div>
+      </div>
+    </div>
+    <div class="prog-wrap" style="margin-top:10px">
+      <div class="prog-fill l2" id="home-prog" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="sync-strip">
+    <div class="sdot" id="sdot"></div>
+    <span class="stext" id="stext">Not connected</span>
+    <button class="s-change-btn" onclick="showSyncChange()">⚙ Change</button>
+  </div>
+
+  <div class="lsw">
+    <button class="lbtn al2" id="lb2" onclick="setLevel(2)">Level 2 <span class="lbadge b2">Unit 5</span></button>
+    <button class="lbtn" id="lb1" onclick="setLevel(1)">Level 1 <span class="lbadge b1">B12</span></button>
+  </div>
+
+  <div class="gh">
+    <div class="gh-title" id="gh-title">Select a<br><span class="l2">Country Stall</span></div>
+    <div class="gh-sub" id="gh-sub">Level 2 · Unit 5 Sales &amp; Personal Selling</div>
+    <div class="pills">
+      <div class="pill a" id="pill-tot">0 students</div>
+      <div class="pill g" id="pill-grad">0 graded</div>
+    </div>
+  </div>
+
+  <div class="ntabs">
+    <button class="ntab act" id="nt-c" onclick="showTab('c')">Countries</button>
+    <button class="ntab" id="nt-s" onclick="showTab('s')">Summary</button>
+  </div>
+
+  <div id="tab-c"><div class="cgrid" id="cgrid"></div></div>
+  <div id="tab-s" style="display:none">
+    <div class="exp-sec" id="exp-sec"></div>
+    <div class="reset-area"><button class="reset-btn" onclick="confirmReset()">⚠ Reset all data</button></div>
+  </div>
+</div>
+
+<!-- ═══ COUNTRY VIEW ═══ -->
+<div class="view" id="view-country">
+  <!-- BIG VISIBLE COUNTRY BANNER -->
+  <div class="country-banner" id="c-banner"></div>
+
+  <!-- STICKY BACK HEADER -->
+  <div class="hdr" style="top:0">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <button class="back-btn" onclick="goHome()">&#8592; All Countries</button>
+      <span style="font-size:11px;color:var(--muted)" id="c-sync-lbl"></span>
+    </div>
+  </div>
+
+  <div class="slist" id="slist" style="margin-top:12px"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+const L2 = [
+  {id:'hawaii',   name:'Hawaii',   flag:'🌺', accent:'#26C6DA', stall:'Bar area — Mocktails',        students:['Ben','Jonathan']},
+  {id:'brazil',   name:'Brazil',   flag:'🇧🇷', accent:'#66BB6A', stall:'Bar area — Mocktails',        students:['Alex','Isaiah']},
+  {id:'jamaica',  name:'Jamaica',  flag:'🇯🇲', accent:'#F9A825', stall:'Main hall',                   students:['Amarie','Hina']},
+  {id:'pakistan', name:'Pakistan', flag:'🇵🇰', accent:'#4CAF50', stall:'Main hall',                   students:['Muzzammil','Latipha']},
+  {id:'mexico',   name:'Mexico',   flag:'🇲🇽', accent:'#EF5350', stall:'Main hall',                   students:['Soban','Abdullah']},
+  {id:'portugal', name:'Portugal', flag:'🇵🇹', accent:'#FF7043', stall:'Main hall',                   students:['Ismail','Yousaf']},
+  {id:'japan',    name:'Japan',    flag:'🇯🇵', accent:'#EF5350', stall:'Main hall',                   students:['Kacper','Azeem']},
+  {id:'china',    name:'China',    flag:'🇨🇳', accent:'#EF5350', stall:'Main hall',                   students:['Mercedes','Salli','Mo','Junior']},
+  {id:'trinidad', name:'Trinidad', flag:'🇹🇹', accent:'#AB47BC', stall:'Main hall — Fidget lizards',  students:['Dejon','Lamine','Hasan','Harman','Samual']},
+  {id:'egypt',    name:'Egypt',    flag:'🇪🇬', accent:'#42A5F5', stall:'Main hall',                   students:['Nya','Suwayda','Zoyal']},
+  {id:'usa',      name:'USA',      flag:'🇺🇸', accent:'#7986CB', stall:'Main hall',                   students:['Jack','Oliver']},
+];
+const L1 = [
+  {id:'france_l1',   name:'France',   flag:'🇫🇷', accent:'#4DD0E1', stall:'Main hall', students:['Jada','Maddie','Mihran','Logan']},
+  {id:'england_l1',  name:'England',  flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', accent:'#4DD0E1', stall:'Main hall', students:['Owen','Finlay','Caydon']},
+  {id:'spain_l1',    name:'Spain',    flag:'🇪🇸', accent:'#4DD0E1', stall:'Main hall', students:['Kiyo','Godwin','Sikander']},
+  {id:'italy_l1',    name:'Italy',    flag:'🇮🇹', accent:'#4DD0E1', stall:'Main hall', students:['Josh','Martin','Abdul']},
+  {id:'barbados_l1', name:'Barbados', flag:'🇧🇧', accent:'#4DD0E1', stall:'Bar area — Mocktails', students:['Olivia','Ella','Jisoo']},
+];
+const ALL = [...L2,...L1];
+
+const C2 = [
+  {ref:'P6',  cls:'P6',  grade:'P', cc:'#42A5F5', short:'Two enquiry types handled',          guidance:'Student handles <strong>two different types of customer enquiry</strong> during the event.', bullets:['A browsing customer (just looking) — student approaches and engages','A customer ready to buy — student processes the sale smoothly','A customer with a specific question — answered using product knowledge','Look for: welcoming body language, not ignoring customers'], tip:'Look for at least two clearly different interaction types before ticking.'},
+  {ref:'P7',  cls:'P7',  grade:'P', cc:'#42A5F5', short:'Customer care skills shown',         guidance:'Student demonstrates <strong>effective customer care skills</strong> across two situations.', bullets:['Polite greeting when a customer approaches','Active listening — eye contact, nodding, responding to what the customer says','Positive language ("That\'s a great choice", "I can help you with that")','Professional and friendly throughout'], tip:'Needs to be seen in two different situations — pairs with P6.'},
+  {ref:'M3',  cls:'M3',  grade:'M', cc:'#F9A825', short:'Handled a complaint or problem',     guidance:'Student <strong>handles a customer complaint or problem</strong> calmly and effectively.', bullets:['Customer unhappy with price, product or service','Student stays calm and does not get defensive','Acknowledges the issue: "I\'m really sorry, let me help"','Offers a practical solution — swap, refund, alternative','Resolves it without needing to escalate to you','Note whether this was a real complaint or a prompted scenario'], tip:'If no real complaint arises, you can prompt a scenario and note it was prompted.'},
+  {ref:'M4',  cls:'M4',  grade:'M', cc:'#F9A825', short:'Assessed selling effectiveness',     guidance:'<strong>Primarily written</strong> — note live evidence here to support their reflection.', bullets:['Did they adapt their pitch for different customers?','Did their approach lead to sales, or did they lose customers?','Were there clear moments where technique worked or fell flat?','Did they recover when something went wrong?'], tip:'Tick if you observed clear active adapting and reflecting mid-event.'},
+  {ref:'D2',  cls:'D2',  grade:'D', cc:'#66BB6A', short:'Confident in 3+ situations',         guidance:'Student demonstrates <strong>confident personal selling in at least THREE different situations</strong>.', bullets:['Must be three genuinely different interactions — not the same type repeated','Clear voice, no hesitation, product knowledge feels natural','Active upselling: "Would you like to add...?" / "We also have..."','Handles objections: "I understand — but let me tell you why..."','Closes the sale decisively rather than waiting','Maintains energy and enthusiasm throughout'], tip:'Only tick D2 once you have observed all three distinct situations.'},
+  {ref:'D3',  cls:'D3',  grade:'D', cc:'#66BB6A', short:'Evaluates & recommends improvements', guidance:'<strong>Primarily written.</strong> Flag strong self-awareness observed live here.', bullets:['Did the student reflect aloud on what was/wasn\'t working?','Did they adjust their approach mid-event based on what they noticed?','Comments like "I think I should try..." show reflective thinking','Your notes support their D3 written evaluation after the event'], tip:'Tick if you heard or saw clear unprompted self-evaluation during the event.'},
+];
+const C1 = [
+  {ref:'A.P1', cls:'AP1', grade:'P', cc:'#42A5F5', short:'Basic verbal communication',           guidance:'Student uses <strong>basic verbal communication skills</strong> when serving customers.', bullets:['Greets customers when they approach: "Hi, can I help you?"','Speaks clearly enough to be understood','Answers simple questions about products on the stall','Says please and thank you during transactions','Basic level — doesn\'t need to be polished, just functional and friendly'], tip:'Almost all students engaging with customers should achieve A.P1.'},
+  {ref:'A.M1', cls:'AM1', grade:'M', cc:'#F9A825', short:'Competent verbal AND non-verbal',      guidance:'Student uses <strong>competent verbal AND non-verbal communication</strong> together.', bullets:['Verbal: clear and appropriate tone — not too quiet, not too casual','Non-verbal: good eye contact, open body language, smiles','Adapts communication for the customer — simpler language for younger visitors','Uses appropriate language for the situation','Shows active listening: nodding, paraphrasing back'], tip:'Look for the combination — both verbal AND non-verbal working together.'},
+  {ref:'A.D1', cls:'AD1', grade:'D', cc:'#66BB6A', short:'Confident verbal AND non-verbal',      guidance:'Student uses <strong>confident verbal and non-verbal communication</strong> consistently.', bullets:['Initiates interactions — approaches customers first, doesn\'t wait','Maintains confidence even if a customer is tricky or disengaged','Sustained eye contact, engaged posture, warm and expressive','Fluent speech, no filler words, natural not scripted','Clearly leads the interaction rather than just responding','Would stand out as noticeably more confident than peers'], tip:'D1 is consistent, self-assured performance — natural and in control.'},
+  {ref:'B.P2', cls:'BP2', grade:'P', cc:'#42A5F5', short:'Some ability to solve comms problems', guidance:'Student shows <strong>some ability to solve communication problems</strong> when they arise.', bullets:['A communication problem: customer doesn\'t understand, asks something the student can\'t fully answer, or there\'s a misunderstanding','Student makes an attempt to resolve it — even if imperfectly','Tries to explain again in different words, asks a colleague for help, or offers an alternative','Doesn\'t need to be fully successful — "some ability" means they tried','Note what the problem was and how they responded'], tip:'Observable whenever a student hits any communication difficulty and responds to it.'},
+  {ref:'B.M2', cls:'BM2', grade:'M', cc:'#F9A825', short:'Solves problems AND suggests solutions', guidance:'Student <strong>solves communication problems AND proactively suggests solutions</strong>.', bullets:['Problem arises — student identifies it and takes deliberate action','Proactively suggests a solution: "How about I...?" / "What if we try...?"','Customer confused about pricing → student explains AND suggests a sample','Customer unhappy → student apologises AND suggests a specific alternative','The suggestion is appropriate and shows some thought — not just guessing'], tip:'Look for student-led suggestions — they should be the one proposing the fix.'},
+  {ref:'B.D2', cls:'BD2', grade:'D', cc:'#66BB6A', short:'Confident problem solving & deciding',  guidance:'Student demonstrates <strong>confident problem solving, suggesting solutions AND making decisions</strong>.', bullets:['Handles a communication problem with full confidence — no hesitation','Doesn\'t just suggest — actually decides and acts: "I\'m going to do X"','Makes the decision themselves without checking with you first','Customer leaves satisfied — the problem is genuinely resolved','Example: complaint → apologises, decides to offer a replacement, handles it, checks they\'re happy','Example: confusion → re-explains clearly, changes approach, confirms understanding'], tip:'B.D2 is decisive independent action. They own the problem and solve it without prompting.'},
+];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let obs = {};
+let lvl = 2;
+let curCid = null;
+let syncMode = 'local';
+let sessionCode = null;
+let storageUrl = null;
+let pollTimer = null;
+let lastHash = null;
+
+const SK = 'cdobs_v6';
+const SESS_K = 'cdsess_v6';
+// jsonstorage.net — free, no auth, CORS-enabled
+const API = 'https://jsonstorage.net/api/items';
+
+function loadLocal() {
+  try { const r=localStorage.getItem(SK); if(r) obs=JSON.parse(r); } catch(e){}
+  ensureStruct();
+}
+function ensureStruct() {
+  ALL.forEach(c=>{
+    if(!obs[c.id]) obs[c.id]={};
+    c.students.forEach(s=>{ if(!obs[c.id][s]) obs[c.id][s]={grade:'',crit:{},notes:'',sits:0}; });
+  });
+}
+function saveLocal() { localStorage.setItem(SK,JSON.stringify(obs)); }
+
+// ═══════════════════════════════════════════
+//  SYNC — jsonstorage.net
+//  POST /api/items        → creates item, returns {id}
+//  GET  /api/items/{id}   → reads item
+//  PUT  /api/items/{id}   → overwrites item
+// ═══════════════════════════════════════════
+async function apiCreate(payload) {
+  const r = await fetch(API, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  });
+  if(!r.ok) throw new Error('create '+r.status);
+  const j = await r.json();
+  return j.id || j._id || j.itemId || Object.values(j)[0]; // handle various response shapes
+}
+async function apiRead(id) {
+  const r = await fetch(`${API}/${id}`);
+  if(!r.ok) throw new Error('read '+r.status);
+  return await r.json();
+}
+async function apiWrite(id, payload) {
+  const r = await fetch(`${API}/${id}`, {
+    method:'PUT',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  });
+  if(!r.ok) throw new Error('write '+r.status);
+}
+
+// We keep a tiny "directory" item mapping 6-digit codes → item IDs
+// The directory item ID is stored in localStorage
+const DIR_K = 'cddir_v6';
+
+async function getDir() {
+  const did = localStorage.getItem(DIR_K);
+  if(did) {
+    try { return { id:did, data: await apiRead(did) }; } catch(e){}
+  }
+  // Create new directory
+  const id = await apiCreate({codes:{}});
+  localStorage.setItem(DIR_K, id);
+  return { id, data:{codes:{}} };
+}
+
+async function registerCode(code, itemId) {
+  try {
+    const dir = await getDir();
+    dir.data.codes = dir.data.codes||{};
+    dir.data.codes[code] = itemId;
+    await apiWrite(dir.id, dir.data);
+  } catch(e){ console.warn('register failed',e); }
+}
+
+async function resolveCode(code) {
+  const did = localStorage.getItem(DIR_K);
+  if(!did) return null;
+  try {
+    const dir = await apiRead(did);
+    return (dir.codes||{})[code]||null;
+  } catch(e){ return null; }
+}
+
+function makeCode() { return String(Math.floor(100000+Math.random()*900000)); }
+
+// ═══════════════════════════════════════════
+//  SESSION FLOW
+// ═══════════════════════════════════════════
+function showChoose() {
+  ['m-choose','m-creating','m-created','m-joining','m-error'].forEach(id=>{
+    document.getElementById(id).style.display = id==='m-choose'?'':'none';
+  });
+}
+function showPanel(id) {
+  ['m-choose','m-creating','m-created','m-joining','m-error'].forEach(x=>{
+    document.getElementById(x).style.display = x===id?'':'none';
+  });
+}
+
+async function goCreate() {
+  showPanel('m-creating');
+  setStatus('m-creating','create-status','Creating shared session…','');
+  try {
+    const code = makeCode();
+    ensureStruct();
+    const id = await apiCreate({obs, code});
+    sessionCode = code;
+    storageUrl = id;
+    syncMode = 'live';
+    localStorage.setItem(SESS_K, JSON.stringify({code, id}));
+    await registerCode(code, id);
+    document.getElementById('show-code').textContent = code;
+    showPanel('m-created');
+  } catch(e) {
+    showPanel('m-error');
+    document.getElementById('m-error-msg').textContent =
+      'Could not reach the sync server ('+e.message+'). You can still use the app locally — your observations will save on your phone.';
+  }
+}
+
+async function goJoin() {
+  const code = document.getElementById('join-input').value.trim();
+  if(code.length!==6){ showToast('Please enter a 6-digit code',true); return; }
+  showPanel('m-joining');
+  setStatus('m-joining','join-status','Looking up session…','');
+  try {
+    const id = await resolveCode(code);
+    if(!id) throw new Error('Code not found — check with your colleague');
+    const remote = await apiRead(id);
+    obs = remote.obs||remote||{}; ensureStruct(); saveLocal();
+    sessionCode = code; storageUrl = id; syncMode = 'live';
+    localStorage.setItem(SESS_K, JSON.stringify({code,id}));
+    startPoll();
+    startApp();
+  } catch(e) {
+    showPanel('m-error');
+    document.getElementById('m-error-msg').textContent = e.message||'Could not join. Check the code and try again.';
+  }
+}
+
+function goLocal() {
+  syncMode='local'; sessionCode=null; storageUrl=null;
+  localStorage.removeItem(SESS_K);
+  startApp();
+}
+
+function copyCode() {
+  if(navigator.clipboard) navigator.clipboard.writeText(sessionCode);
+  showToast('Code copied: '+sessionCode);
+}
+
+function startApp() {
+  document.getElementById('modal').classList.add('hidden');
+  if(syncMode==='live') startPoll();
+  updateSyncBar();
+  renderHome();
+  document.getElementById('view-home').classList.add('active');
+}
+
+function setStatus(panel, elId, msg, cls) {
+  const el=document.getElementById(elId);
+  if(el){ el.textContent=msg; el.className='sync-status-box '+(cls||''); }
+}
+
+// ═══════════════════════════════════════════
+//  POLLING
+// ═══════════════════════════════════════════
+function startPoll() {
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(doPoll, 7000);
+}
+
+async function doPoll() {
+  if(!storageUrl) return;
+  setSyncDot('busy','Syncing…');
+  try {
+    const remote = await apiRead(storageUrl);
+    const remoteObs = remote.obs||remote||{};
+    const h = JSON.stringify(remoteObs);
+    if(h!==lastHash) {
+      mergeObs(remoteObs);
+      lastHash = h;
+      saveLocal();
+      if(curCid) renderStudents(curCid, lvl);
+      renderHome();
+      setSyncDot('live','Live · updated '+tnow());
+    } else {
+      setSyncDot('live','Live · '+tnow());
+    }
+  } catch(e){ setSyncDot('err','Sync error — retrying'); }
+}
+
+async function doPush() {
+  if(!storageUrl) return;
+  setSyncDot('busy','Pushing…');
+  try {
+    await apiWrite(storageUrl, {obs, code:sessionCode});
+    lastHash = JSON.stringify(obs);
+    setSyncDot('live','Live · pushed '+tnow());
+  } catch(e){ setSyncDot('err','Push failed'); }
+}
+
+function mergeObs(remote) {
+  ALL.forEach(c=>{
+    if(!remote[c.id]) return;
+    c.students.forEach(s=>{
+      const rem=remote[c.id]?.[s]; const loc=obs[c.id]?.[s];
+      if(!rem) return;
+      if(!loc||(!loc.grade&&rem.grade)){ if(!obs[c.id]) obs[c.id]={}; obs[c.id][s]=rem; return; }
+      if(rem.grade&&loc.grade){
+        const rc=Object.values(rem.crit||{}).filter(Boolean).length;
+        const lc=Object.values(loc.crit||{}).filter(Boolean).length;
+        if(rc>lc) obs[c.id][s]=rem;
+      }
+    });
+  });
+}
+
+function setSyncDot(state,text) {
+  const d=document.getElementById('sdot'),t=document.getElementById('stext');
+  if(d) d.className='sdot '+state;
+  if(t) t.textContent=text;
+}
+function updateSyncBar() {
+  if(syncMode==='live') setSyncDot('live','Live · Code: '+sessionCode);
+  else setSyncDot('local','Local only');
+}
+function showSyncChange() {
+  if(pollTimer) clearInterval(pollTimer);
+  showChoose();
+  document.getElementById('modal').classList.remove('hidden');
+}
+function tnow(){ return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+
+// ═══════════════════════════════════════════
+//  LEVEL & TABS
+// ═══════════════════════════════════════════
+function setLevel(l) {
+  lvl=l;
+  document.getElementById('lb2').className='lbtn'+(l===2?' al2':'');
+  document.getElementById('lb1').className='lbtn'+(l===1?' al1':'');
+  document.getElementById('home-prog').className='prog-fill '+(l===1?'l1':'l2');
+  const sp=document.querySelector('#gh-title span');
+  sp.className=l===1?'l1':'l2';
+  document.getElementById('gh-sub').textContent=l===1
+    ?'Level 1 · Unit B12 Communicating with Customers'
+    :'Level 2 · Unit 5 Sales & Personal Selling';
+  renderHome();
+}
+
+function showTab(t) {
+  const isl1=lvl===1;
+  document.getElementById('nt-c').className='ntab'+(t==='c'?' act'+(isl1?' t':''):'');
+  document.getElementById('nt-s').className='ntab'+(t==='s'?' act'+(isl1?' t':''):'');
+  document.getElementById('tab-c').style.display=t==='c'?'':'none';
+  document.getElementById('tab-s').style.display=t==='s'?'':'none';
+  if(t==='s') renderSummary();
+}
+
+// ═══════════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════════
+function countries(l){ return l===2?L2:L1; }
+function criteria(l){ return l===2?C2:C1; }
+function totalFor(l){ return countries(l).reduce((a,c)=>a+c.students.length,0); }
+function gradedFor(l){ let n=0; countries(l).forEach(c=>c.students.forEach(s=>{ if(obs[c.id]?.[s]?.grade) n++; })); return n; }
+function cDone(cid,l){ const c=countries(l).find(x=>x.id===cid); return c&&c.students.every(s=>obs[cid]?.[s]?.grade); }
+function dotCls(cid,name){ const g=obs[cid]?.[name]?.grade; return g==='D'?'dn':g?'dp':''; }
+
+function renderHome() {
+  const tot=totalFor(lvl), grad=gradedFor(lvl);
+  document.getElementById('pill-tot').textContent=`${tot} students`;
+  document.getElementById('pill-grad').textContent=`${grad} graded`;
+  document.getElementById('home-prog').style.width=(tot?Math.round(grad/tot*100):0)+'%';
+  document.getElementById('cgrid').innerHTML=countries(lvl).map(c=>{
+    const done=cDone(c.id,lvl);
+    const dots=c.students.map(s=>`<div class="dot ${dotCls(c.id,s)}"></div>`).join('');
+    return `<div class="ccard" style="--ca:${c.accent}" onclick="openCountry('${c.id}',${lvl})">
+      ${done?'<div class="done-badge">✓ Done</div>':''}
+      <div class="cf">${c.flag}</div>
+      <div class="cn">${c.name}</div>
+      <div class="cc">${c.students.length} student${c.students.length>1?'s':''}</div>
+      <div class="cdots">${dots}</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  COUNTRY VIEW
+// ═══════════════════════════════════════════
+function openCountry(cid, l) {
+  curCid=cid; lvl=l;
+  const c=ALL.find(x=>x.id===cid);
+  const graded=c.students.filter(s=>obs[cid]?.[s]?.grade).length;
+  const tagCls=l===1?'l1':'l2';
+  const tagTxt=l===1?'Level 1 · Unit B12':'Level 2 · Unit 5';
+
+  // Big visible banner at the top of the country view
+  document.getElementById('c-banner').innerHTML=`
+    <div class="country-banner-flag">${c.flag}</div>
+    <div class="country-banner-info">
+      <div class="country-banner-name">${c.name}</div>
+      <div class="country-banner-stall">${c.stall}</div>
+      <span class="country-banner-tag ${tagCls}">${tagTxt}</span>
+    </div>
+    <div class="country-banner-count">${graded}/${c.students.length}<small>graded</small></div>
+  `;
+
+  if(syncMode==='live') document.getElementById('c-sync-lbl').textContent='🔴 Live';
+  renderStudents(cid,l);
+  document.getElementById('view-home').classList.remove('active');
+  document.getElementById('view-country').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderStudents(cid,l) {
+  const c=ALL.find(x=>x.id===cid);
+  document.getElementById('slist').innerHTML=c.students.map(name=>buildCard(cid,name,l)).join('');
+}
+
+function sid(cid,name){ return `${cid}__${name.replace(/\s+/g,'_')}`; }
+
+function buildCard(cid,name,l) {
+  const sd=obs[cid]?.[name]||{grade:'',crit:{},notes:'',sits:0};
+  const init=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const g=sd.grade; const isl1=l===1;
+  const crits=criteria(l);
+
+  const critHtml=crits.map(cr=>{
+    const on=sd.crit[cr.ref]?'on':'';
+    return `<div class="crit-card ${cr.cls} ${on}" style="--cc:${cr.cc}"
+         onclick="toggleCrit('${cid}','${name}','${cr.ref}',${l},this)">
+      <div class="crit-hdr">
+        <div class="crit-chk">${sd.crit[cr.ref]?'✓':''}</div>
+        <span class="crit-ref">${cr.ref}</span>
+        <span class="crit-txt">${cr.short}</span>
+        <span class="crit-chip cp${cr.grade}">${cr.grade}</span>
+        <span class="crit-arr">▾</span>
+      </div>
+      <div class="crit-guide" id="cg-${sid(cid,name)}-${cr.cls}">
+        <p>${cr.guidance}</p>
+        <ul>${cr.bullets.map(b=>`<li>${b}</li>`).join('')}</ul>
+        <div class="crit-tip${isl1?' t':''}" onclick="event.stopPropagation()">👁 ${cr.tip}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const gradeHtml=['NY','P','M','D'].map(gr=>{
+    const lbl=gr==='NY'?'Not Yet':gr==='P'?'Pass':gr==='M'?'Merit':'Dist';
+    return `<button class="gbtn ${g===gr?'s'+gr:''}" onclick="setGrade('${cid}','${name}','${gr}',${l},this)">${lbl}</button>`;
+  }).join('');
+
+  const sits=sd.sits||0;
+  const sitHint=isl1?'2+ activities needed for A.P1':'3+ situations needed for D2';
+  const saveCls=isl1?'l1':'l2';
+  const avCls=isl1?'t':'';
+
+  return `
+  <div class="sc ${g?'graded':''}" id="sc-${sid(cid,name)}">
+    <div class="shdr" onclick="this.nextElementSibling.classList.toggle('open')">
+      <div class="sname-wrap">
+        <div class="savatar ${avCls}">${init}</div>
+        <div class="sname">${name}</div>
+      </div>
+      <span class="gbadge g${g||'N'}">${g||'—'}</span>
+    </div>
+    <div class="sbody">
+      <div class="sec">Criteria — tap to tick, tap again to expand guidance</div>
+      <div class="crit-list">${critHtml}</div>
+
+      <div class="sec">${isl1?'Communication activities':'Selling situations'} observed</div>
+      <div class="sit-row">
+        <span class="sit-lbl">${isl1?'Activities':'Situations'} observed</span>
+        <div class="sit-ctrls">
+          <button class="sit-btn" onclick="chSit('${cid}','${name}',-1,event)">−</button>
+          <span class="sit-n" id="sits-${sid(cid,name)}">${sits}</span>
+          <button class="sit-btn" onclick="chSit('${cid}','${name}',1,event)">+</button>
+        </div>
+      </div>
+      <div class="sit-hint">${sitHint}</div>
+
+      <div class="sec" style="margin-top:14px">Overall grade</div>
+      <div class="grade-row">${gradeHtml}</div>
+
+      <div class="sec" style="margin-top:14px">Observation notes</div>
+      <textarea class="notes-ta" rows="4"
+        placeholder="${isl1
+          ?'Note verbal communication, body language, tone, how they handled problems...'
+          :'Describe selling techniques, customer interactions, confidence, specific moments...'}"
+        oninput="noteIn('${cid}','${name}',this.value)">${sd.notes||''}</textarea>
+
+      <button class="save-btn ${saveCls}" onclick="saveStudent('${cid}','${name}',${l},event)">Save &amp; Sync ✓</button>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  INTERACTIONS
+// ═══════════════════════════════════════════
+function toggleCrit(cid,name,ref,l,card) {
+  const sd=obs[cid][name];
+  sd.crit[ref]=!sd.crit[ref];
+  card.classList.toggle('on',sd.crit[ref]);
+  card.querySelector('.crit-chk').textContent=sd.crit[ref]?'✓':'';
+  // Toggle guidance on tap
+  const guide=card.querySelector('.crit-guide');
+  guide.classList.toggle('open',sd.crit[ref]);
+  // Auto-suggest grade
+  if(!sd.grade){ const ag=autoGrade(sd.crit,l); if(ag){sd.grade=ag;refreshGradeUI(cid,name,ag);} }
+  saveLocal();
+}
+
+// Allow tapping inside guidance without re-toggling the crit
+document.addEventListener('click',e=>{
+  if(e.target.closest('.crit-guide')){
+    e.stopPropagation();
+    e.target.closest('.crit-guide').classList.toggle('open');
+  }
+},true);
+
+function autoGrade(crit,l) {
+  const on=Object.keys(crit).filter(k=>crit[k]);
+  if(!on.length) return '';
+  if(l===1){
+    if(on.includes('A.D1')||on.includes('B.D2')) return 'D';
+    if(on.includes('A.M1')||on.includes('B.M2')) return 'M';
+    return 'P';
+  }
+  if(on.includes('D2')||on.includes('D3')) return 'D';
+  if(on.includes('M3')||on.includes('M4')) return 'M';
+  return 'P';
+}
+
+function setGrade(cid,name,grade,l,btn) {
+  obs[cid][name].grade=grade;
+  btn.parentElement.querySelectorAll('.gbtn').forEach(b=>b.className='gbtn');
+  btn.className=`gbtn s${grade}`;
+  refreshBadge(cid,name,grade);
+  saveLocal();
+}
+function refreshGradeUI(cid,name,grade) {
+  const card=document.getElementById(`sc-${sid(cid,name)}`); if(!card) return;
+  card.querySelectorAll('.gbtn').forEach(b=>{
+    const g=b.textContent==='Not Yet'?'NY':b.textContent==='Pass'?'P':b.textContent==='Merit'?'M':'D';
+    b.className=`gbtn${grade===g?' s'+g:''}`;
+  });
+  refreshBadge(cid,name,grade);
+}
+function refreshBadge(cid,name,grade) {
+  const card=document.getElementById(`sc-${sid(cid,name)}`); if(!card) return;
+  const b=card.querySelector('.gbadge');
+  b.className=`gbadge g${grade}`; b.textContent=grade;
+  card.classList.toggle('graded',!!grade);
+}
+function chSit(cid,name,delta,e) {
+  e.stopPropagation();
+  const sd=obs[cid][name];
+  sd.sits=Math.max(0,Math.min(10,(sd.sits||0)+delta));
+  const el=document.getElementById(`sits-${sid(cid,name)}`);
+  if(el) el.textContent=sd.sits;
+  saveLocal();
+}
+function noteIn(cid,name,val) {
+  obs[cid][name].notes=val;
+  clearTimeout(window._nt);
+  window._nt=setTimeout(saveLocal,700);
+}
+async function saveStudent(cid,name,l,e) {
+  e.stopPropagation();
+  saveLocal();
+  if(syncMode==='live') await doPush();
+  showToast(`${name} saved ✓`);
+  const card=document.getElementById(`sc-${sid(cid,name)}`);
+  if(card) card.querySelector('.sbody').classList.remove('open');
+  // Update banner count
+  const c=ALL.find(x=>x.id===cid);
+  const graded=c.students.filter(s=>obs[cid]?.[s]?.grade).length;
+  const countEl=document.querySelector('.country-banner-count');
+  if(countEl) countEl.innerHTML=`${graded}/${c.students.length}<small>graded</small>`;
+  renderHome();
+}
+
+// ═══════════════════════════════════════════
+//  SUMMARY
+// ═══════════════════════════════════════════
+function renderSummary() {
+  let html='';
+  html+=`<div class="exp-grp-hdr l2">Level 2 · Unit 5 Sales &amp; Personal Selling</div>`;
+  html+=L2.map(c=>{
+    const rows=c.students.map(name=>{
+      const sd=obs[c.id]?.[name]||{};
+      const crit=Object.keys(sd.crit||{}).filter(k=>sd.crit[k]).join(', ')||'—';
+      return `<div class="exp-stu">
+        <div class="exp-sname">${name}${sd.grade?`<span class="gbadge g${sd.grade}">${sd.grade}</span>`:''}</div>
+        <div class="exp-row"><span>Criteria</span><span>${crit}</span></div>
+        <div class="exp-row"><span>Situations</span><span>${sd.sits||0}</span></div>
+        ${sd.notes?`<div class="exp-notes">"${sd.notes}"</div>`:''}
+      </div>`;
+    }).join('');
+    return `<div class="exp-country"><div class="exp-ctitle">${c.flag} ${c.name}</div>${rows}</div>`;
+  }).join('');
+  html+=`<div class="exp-grp-hdr l1" style="margin-top:20px">Level 1 · Unit B12 Communicating with Customers</div>`;
+  html+=L1.map(c=>{
+    const rows=c.students.map(name=>{
+      const sd=obs[c.id]?.[name]||{};
+      const crit=Object.keys(sd.crit||{}).filter(k=>sd.crit[k]).join(', ')||'—';
+      return `<div class="exp-stu">
+        <div class="exp-sname">${name}${sd.grade?`<span class="gbadge g${sd.grade}">${sd.grade}</span>`:''}</div>
+        <div class="exp-row"><span>Criteria</span><span>${crit}</span></div>
+        <div class="exp-row"><span>Activities</span><span>${sd.sits||0}</span></div>
+        ${sd.notes?`<div class="exp-notes">"${sd.notes}"</div>`:''}
+      </div>`;
+    }).join('');
+    return `<div class="exp-country"><div class="exp-ctitle">${c.flag} ${c.name}</div>${rows}</div>`;
+  }).join('');
+  document.getElementById('exp-sec').innerHTML=html;
+}
+
+// ═══════════════════════════════════════════
+//  NAV
+// ═══════════════════════════════════════════
+function goHome() {
+  curCid=null;
+  document.getElementById('view-country').classList.remove('active');
+  document.getElementById('view-home').classList.add('active');
+  renderHome(); window.scrollTo(0,0);
+}
+function confirmReset() {
+  if(confirm('Reset ALL data for both groups? This cannot be undone.')) {
+    localStorage.removeItem(SK); obs={}; ensureStruct(); saveLocal();
+    if(syncMode==='live') doPush();
+    renderHome(); showToast('Data reset');
+  }
+}
+function showToast(msg,err=false) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='toast'+(err?' err':'')+' show';
+  setTimeout(()=>t.classList.remove('show'),2400);
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+loadLocal();
+const saved=localStorage.getItem(SESS_K);
+if(saved) {
+  try {
+    const s=JSON.parse(saved);
+    sessionCode=s.code; storageUrl=s.id; syncMode='live';
+    apiRead(s.id).then(remote=>{
+      const ro=remote.obs||remote||{};
+      mergeObs(ro); saveLocal(); renderHome();
+      startPoll(); updateSyncBar();
+    }).catch(()=>setSyncDot('err','Could not reconnect'));
+    startApp();
+  } catch(e){ document.getElementById('modal').classList.remove('hidden'); }
+} else {
+  document.getElementById('modal').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
